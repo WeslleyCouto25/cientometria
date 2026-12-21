@@ -1,0 +1,26 @@
+name: Testes do catálogo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  local-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Testar Python
+        run: |
+          python -m py_compile app.py tests/test_catalogador.py
+          python -m unittest discover -s tests -v
+      - name: Verificar JavaScript da interface
+        run: |
+          python -c 'import pathlib,re; s=pathlib.Path("static/index.html").read_text(encoding="utf-8"); blocks=re.findall(r"<script>([\s\S]*?)</script>",s); assert blocks; pathlib.Path("/tmp/catalogador-ui.js").write_text("\n".join(blocks),encoding="utf-8")'
+          node --check /tmp/catalogador-ui.js
